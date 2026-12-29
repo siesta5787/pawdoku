@@ -53,6 +53,7 @@ fun HomeScreen(
     onAutoCross: (Boolean) -> Unit,
     onTheme: (AnimalTheme) -> Unit,
     onRulesSeen: () -> Unit,
+    onStats: () -> Unit,
 ) {
     val theme = state.theme
     var showRules by rememberSaveable { mutableStateOf(!state.seenRules) }
@@ -124,7 +125,10 @@ fun HomeScreen(
             Switch(checked = state.autoCross, onCheckedChange = onAutoCross)
         }
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = { showRules = true }) { Text("How to play") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { showRules = true }) { Text("How to play") }
+            TextButton(onClick = onStats) { Text("Stats") }
+        }
     }
 
     if (showRules) RulesDialog(theme, onDismiss = { showRules = false; onRulesSeen() })

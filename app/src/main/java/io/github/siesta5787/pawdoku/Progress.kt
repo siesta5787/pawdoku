@@ -3,11 +3,21 @@ package io.github.siesta5787.pawdoku
 import android.content.Context
 import androidx.core.content.edit
 import io.github.siesta5787.pawdoku.game.Difficulty
+import io.github.siesta5787.pawdoku.game.KeyValueStore
+import io.github.siesta5787.pawdoku.game.StatsRecorder
 import io.github.siesta5787.pawdoku.ui.AnimalTheme
 
 /** Local progress, stored in SharedPreferences. */
-class Progress(context: Context) {
+class Progress(context: Context) : KeyValueStore {
     private val prefs = context.getSharedPreferences("progress", Context.MODE_PRIVATE)
+
+    val stats = StatsRecorder(this)
+
+    override fun getInt(key: String, default: Int) = prefs.getInt(key, default)
+    override fun putInt(key: String, value: Int) = prefs.edit { putInt(key, value) }
+    override fun getLong(key: String, default: Long) = prefs.getLong(key, default)
+    override fun putLong(key: String, value: Long) = prefs.edit { putLong(key, value) }
+    override fun remove(keys: Collection<String>) = prefs.edit { keys.forEach { remove(it) } }
 
     var level: Int
         get() = prefs.getInt("level", 1)
@@ -48,6 +58,14 @@ class Progress(context: Context) {
         return if (last >= today - 1) prefs.getInt("daily_streak", 0) else 0
     }
 
+    fun dailyBestStreak(): Int = prefs.getInt("daily_best_streak", 0)
+
+    /** Clears lifetime stats and free-play best times (keeps level progress and daily history). */
+    fun resetStats() {
+        stats.reset()
+        remove(Difficulty.entries.flatMap { d -> (4..10).map { "best_${it}_${d.name}" } } + "daily_best_streak")
+    }
+
     /** Records a daily solve. Returns true if it's the first solve or a better time. */
     fun recordDaily(epochDay: Long, seconds: Int): Boolean {
         val previous = dailyTime(epochDay)
@@ -57,6 +75,7 @@ class Progress(context: Context) {
             if (epochDay > last) {
                 val streak = if (last == epochDay - 1) prefs.getInt("daily_streak", 0) + 1 else 1
                 putInt("daily_streak", streak)
+                if (streak > prefs.getInt("daily_best_streak", 0)) putInt("daily_best_streak", streak)
                 putLong("daily_last", epochDay)
             }
         }

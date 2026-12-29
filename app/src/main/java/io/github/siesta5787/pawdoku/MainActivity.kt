@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.siesta5787.pawdoku.ui.GameScreen
 import io.github.siesta5787.pawdoku.ui.HomeScreen
 import io.github.siesta5787.pawdoku.ui.LocalAnimalTheme
+import io.github.siesta5787.pawdoku.ui.StatsScreen
 import io.github.siesta5787.pawdoku.ui.theme.PawdokuTheme
 
 class MainActivity : ComponentActivity() {
@@ -40,11 +41,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+enum class Screen { HOME, GAME, STATS }
+
 @Composable
 fun App(vm: GameViewModel = viewModel()) {
     val home by vm.home.collectAsStateWithLifecycle()
     val game by vm.game.collectAsStateWithLifecycle()
-    var inGame by rememberSaveable { mutableStateOf(false) }
+    val stats by vm.stats.collectAsStateWithLifecycle()
+    var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.setPaused(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -55,11 +59,11 @@ fun App(vm: GameViewModel = viewModel()) {
     CompositionLocalProvider(LocalAnimalTheme provides home.theme) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding()) {
-            if (inGame && game.mode != null) {
-                BackHandler { inGame = false }
+            if (screen == Screen.GAME && game.mode != null) {
+                BackHandler { screen = Screen.HOME }
                 GameScreen(
                     state = game,
-                    onBack = { inGame = false },
+                    onBack = { screen = Screen.HOME },
                     onTap = vm::tap,
                     onPlace = vm::place,
                     onDragStart = vm::dragStart,
@@ -71,16 +75,20 @@ fun App(vm: GameViewModel = viewModel()) {
                     onRestart = vm::restart,
                     onNext = vm::next,
                 )
+            } else if (screen == Screen.STATS) {
+                BackHandler { screen = Screen.HOME }
+                StatsScreen(stats, onBack = { screen = Screen.HOME }, onReset = vm::resetStats)
             } else {
                 HomeScreen(
                     state = home,
-                    onPlayLevel = { vm.start(GameMode.Level(it)); inGame = true },
-                    onPlayDaily = { vm.start(GameMode.Daily(it)); inGame = true },
-                    onFreePlay = { vm.start(GameMode.Free(it, home.freeDifficulty)); inGame = true },
+                    onPlayLevel = { vm.start(GameMode.Level(it)); screen = Screen.GAME },
+                    onPlayDaily = { vm.start(GameMode.Daily(it)); screen = Screen.GAME },
+                    onFreePlay = { vm.start(GameMode.Free(it, home.freeDifficulty)); screen = Screen.GAME },
                     onFreeDifficulty = vm::setFreeDifficulty,
                     onAutoCross = vm::setAutoCross,
                     onTheme = vm::setTheme,
                     onRulesSeen = vm::markRulesSeen,
+                    onStats = { vm.refreshHome(); screen = Screen.STATS },
                 )
             }
         }

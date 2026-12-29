@@ -8,6 +8,7 @@ import io.github.siesta5787.pawdoku.game.Difficulty
 import io.github.siesta5787.pawdoku.game.Levels
 import io.github.siesta5787.pawdoku.game.Logic
 import io.github.siesta5787.pawdoku.game.Puzzle
+import io.github.siesta5787.pawdoku.game.Stats
 import io.github.siesta5787.pawdoku.ui.AnimalTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,6 +64,16 @@ data class HomeState(
     val dailyStreak: Int,
 )
 
+data class StatsState(
+    val stats: Stats,
+    val levelsCompleted: Int,
+    val dailyStreak: Int,
+    val dailyBestStreak: Int,
+    val today: Long,
+    /** Last 7 days, oldest first: epoch day to solved? */
+    val lastWeek: List<Pair<Long, Boolean>>,
+)
+
 const val MAX_LIVES = 3
 
 fun todayEpochDay(): Long {
@@ -78,6 +89,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _home = MutableStateFlow(readHome())
     val home: StateFlow<HomeState> = _home.asStateFlow()
+
+    private val _stats = MutableStateFlow(readStats())
+    val stats: StateFlow<StatsState> = _stats.asStateFlow()
+
+    private fun readStats(): StatsState {
+        val today = todayEpochDay()
+        return StatsState(
+            stats = progress.stats.snapshot(),
+            levelsCompleted = progress.level - 1,
+            dailyStreak = progress.dailyStreak(today),
+            dailyBestStreak = maxOf(progress.dailyBestStreak(), progress.dailyStreak(today)),
+            today = today,
+            lastWeek = (today - 6..today).map { it to (progress.dailyTime(it) != null) },
+        )
+    }
+
+    fun resetStats() {
+        progress.resetStats()
+        refreshHome()
+    }
 
     private val history = ArrayDeque<List<CellMark>>()
     private var loadJob: Job? = null
@@ -103,6 +134,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshHome() {
         _home.value = readHome()
+        _stats.value = readStats()
     }
 
     fun setAutoCross(enabled: Boolean) {
@@ -236,6 +268,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 hint = null,
                 status = if (lives <= 0) GameStatus.LOST else GameStatus.PLAYING,
             )
+            if (lives <= 0) {
+                progress.stats.recordLoss(s.elapsed, MAX_LIVES, s.hintsUsed)
+                refreshHome()
+            }
             return
         }
         pushHistory()
@@ -255,6 +291,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         var streak = 0
         if (won) {
             timerJob?.cancel()
+            progress.stats.recordWin(
+                size = puzzle.size,
+                difficulty = Difficulty.of(puzzle.difficulty),
+                seconds = s.elapsed,
+                mistakes = MAX_LIVES - s.lives,
+                hints = s.hintsUsed,
+            )
             when (val mode = s.mode) {
                 is GameMode.Level -> if (mode.number >= progress.level) progress.level = mode.number + 1
                 is GameMode.Free -> if (s.hintsUsed == 0) newBest = progress.recordTime(mode.size, mode.difficulty, s.elapsed)
