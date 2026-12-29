@@ -57,3 +57,11 @@ Then run `./gradlew assembleRelease`. Without that file you get an unsigned rele
 - `game/Generator.kt`: picks a random valid placement, grows regions around it, then adjusts region borders until a backtracking solver (`game/Solver.kt`) finds exactly one solution.
 - `game/Logic.kt`: a human-style solver. It applies techniques such as last spot, confined, lookahead and group counting. The same code powers the hints and rates each puzzle's difficulty by the hardest technique it needs.
 - `game/Levels.kt`: generates puzzles from a fixed seed, so the same level or date always gives the same puzzle.
+
+## License
+
+Copyright (C) 2026 siesta5787
+
+Pawdoku is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License v3.0](LICENSE), or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [LICENSE](LICENSE) file for details.
