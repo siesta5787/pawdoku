@@ -1,0 +1,118 @@
+package com.tidepool.puzzle.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.tidepool.puzzle.CellMark
+import com.tidepool.puzzle.game.Puzzle
+import com.tidepool.puzzle.ui.theme.Ink
+import com.tidepool.puzzle.ui.theme.Mistake
+import com.tidepool.puzzle.ui.theme.RegionColors
+
+@Composable
+fun Board(
+    puzzle: Puzzle,
+    cells: List<CellMark>,
+    mistakeCell: Int?,
+    onTap: (Int) -> Unit,
+    onPlace: (Int) -> Unit,
+    onDragStart: (Int) -> Unit,
+    onDragOver: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val n = puzzle.size
+    val tap by rememberUpdatedState(onTap)
+    val place by rememberUpdatedState(onPlace)
+    val dragStart by rememberUpdatedState(onDragStart)
+    val dragOver by rememberUpdatedState(onDragOver)
+
+    fun cellAt(offset: Offset, area: IntSize): Int? {
+        val cs = area.width.toFloat() / n
+        val c = (offset.x / cs).toInt()
+        val r = (offset.y / cs).toInt()
+        return if (offset.x >= 0 && offset.y >= 0 && r in 0 until n && c in 0 until n) r * n + c else null
+    }
+
+    // Brief red flash on the cell where a wrong crab was placed.
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(mistakeCell) {
+        if (mistakeCell != null) {
+            flash.snapTo(1f)
+            flash.animateTo(0f, androidx.compose.animation.core.tween(700))
+        }
+    }
+
+    Canvas(
+        modifier
+            .aspectRatio(1f)
+            .pointerInput(puzzle) {
+                detectTapGestures(
+                    onTap = { o -> cellAt(o, size)?.let(tap) },
+                    onDoubleTap = { o -> cellAt(o, size)?.let(place) },
+                    onLongPress = { o -> cellAt(o, size)?.let(place) },
+                )
+            }
+            .pointerInput(puzzle) {
+                detectDragGestures(
+                    onDragStart = { o -> cellAt(o, size)?.let(dragStart) },
+                    onDrag = { change, _ -> cellAt(change.position, size)?.let(dragOver) },
+                )
+            },
+    ) {
+        val cs = size.width / n
+        val thin = 1.dp.toPx()
+        val thick = 3.dp.toPx()
+
+        for (i in 0 until n * n) {
+            val tl = Offset(puzzle.col(i) * cs, puzzle.row(i) * cs)
+            drawRect(RegionColors[puzzle.region(i) % RegionColors.size], tl, Size(cs, cs))
+            if (i == mistakeCell && flash.value > 0f) {
+                drawRect(Mistake.copy(alpha = 0.6f * flash.value), tl, Size(cs, cs))
+            }
+        }
+        for (k in 1 until n) {
+            drawLine(Ink.copy(alpha = 0.18f), Offset(k * cs, 0f), Offset(k * cs, size.height), thin)
+            drawLine(Ink.copy(alpha = 0.18f), Offset(0f, k * cs), Offset(size.width, k * cs), thin)
+        }
+        // Pool borders.
+        for (r in 0 until n) for (c in 0 until n) {
+            val i = r * n + c
+            if (c < n - 1 && puzzle.region(i) != puzzle.region(i + 1)) {
+                drawLine(Ink, Offset((c + 1) * cs, r * cs), Offset((c + 1) * cs, (r + 1) * cs), thick, StrokeCap.Square)
+            }
+            if (r < n - 1 && puzzle.region(i) != puzzle.region(i + n)) {
+                drawLine(Ink, Offset(c * cs, (r + 1) * cs), Offset((c + 1) * cs, (r + 1) * cs), thick, StrokeCap.Square)
+            }
+        }
+        drawRect(Ink, style = Stroke(thick * 1.5f))
+
+        for (i in cells.indices) {
+            val center = Offset((puzzle.col(i) + 0.5f) * cs, (puzzle.row(i) + 0.5f) * cs)
+            when (cells[i]) {
+                CellMark.CROSS -> {
+                    val d = cs * 0.13f
+                    val color = if (i == mistakeCell) Mistake else Ink.copy(alpha = 0.55f)
+                    drawLine(color, center + Offset(-d, -d), center + Offset(d, d), cs * 0.05f, StrokeCap.Round)
+                    drawLine(color, center + Offset(-d, d), center + Offset(d, -d), cs * 0.05f, StrokeCap.Round)
+                }
+                CellMark.PIECE -> drawHermitCrab(center, cs * 0.92f)
+                CellMark.EMPTY -> Unit
+            }
+        }
+    }
+}

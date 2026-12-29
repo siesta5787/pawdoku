@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- legs -->
+    <path android:strokeColor="#E0533D" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:pathData="M38,64 L34,76 M45,65 L42,77 M52,65 L50,77" />
+    <!-- body + claw -->
+    <path android:fillColor="#E0533D" android:pathData="M30,62 a14,9 0 1,0 28,0 a14,9 0 1,0 -28,0 Z" />
+    <path android:fillColor="#E0533D" android:pathData="M22,66 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z" />
+    <!-- shell -->
+    <path android:fillColor="#E8A04B" android:strokeColor="#B86E1F" android:strokeWidth="3"
+        android:pathData="M42,50 a21,21 0 1,0 42,0 a21,21 0 1,0 -42,0 Z" />
+    <path android:strokeColor="#B86E1F" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M76,50 A13,13 0 1,1 63,37 M63,43 A7,7 0 1,1 56,50" />
+    <!-- eye stalks -->
+    <path android:strokeColor="#E0533D" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M36,57 L31,44 M42,56 L41,42" />
+    <path android:fillColor="#FFFFFF" android:pathData="M27,44 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z M37,42 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z" />
+    <path android:fillColor="#3A2A1E" android:pathData="M29.5,44 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z M39.5,42 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z" />
+</vector>
