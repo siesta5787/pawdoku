@@ -34,7 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.siesta5787.pawdoku.HomeState
+import io.github.siesta5787.pawdoku.MAX_NAME_LENGTH
 import io.github.siesta5787.pawdoku.game.Difficulty
 import io.github.siesta5787.pawdoku.game.Levels
 import io.github.siesta5787.pawdoku.ui.theme.Ink
@@ -54,7 +60,9 @@ fun HomeScreen(
     onTheme: (AnimalTheme) -> Unit,
     onRulesSeen: () -> Unit,
     onStats: () -> Unit,
+    onPlayerName: (String) -> Unit,
 ) {
+    var editingName by rememberSaveable { mutableStateOf(false) }
     val theme = state.theme
     var showRules by rememberSaveable { mutableStateOf(!state.seenRules) }
     val wide = Modifier.widthIn(max = 400.dp).fillMaxWidth()
@@ -71,6 +79,9 @@ fun HomeScreen(
             color = Ink.copy(alpha = 0.75f),
             textAlign = TextAlign.Center,
         )
+        TextButton(onClick = { editingName = true }) {
+            Text(if (state.playerName.isBlank()) "Add your name" else "Hi, ${state.playerName}!  ✎")
+        }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (t in AnimalTheme.entries) {
@@ -131,6 +142,13 @@ fun HomeScreen(
         }
     }
 
+    if (editingName) {
+        NameDialog(
+            current = state.playerName,
+            onSave = { onPlayerName(it); editingName = false },
+            onDismiss = { editingName = false },
+        )
+    }
     if (showRules) RulesDialog(theme, onDismiss = { showRules = false; onRulesSeen() })
 }
 
@@ -156,6 +174,32 @@ private fun DailyCard(state: HomeState, onPlayDaily: (Long) -> Unit, modifier: M
             Button(onClick = { onPlayDaily(state.today) }) { Text(if (state.dailyTime == null) "Play" else "Replay") }
         }
     }
+}
+
+@Composable
+private fun NameDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("What's your name?") },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(MAX_NAME_LENGTH) },
+                singleLine = true,
+                placeholder = { Text("Your name") },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onSave(text) }),
+            )
+        },
+        confirmButton = { Button(onClick = { onSave(text) }) { Text("Save") } },
+        dismissButton = {
+            Row {
+                if (current.isNotBlank()) TextButton(onClick = { onSave("") }) { Text("Clear") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    )
 }
 
 @Composable

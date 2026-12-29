@@ -22,8 +22,9 @@ enum class AnimalTheme(
     val regions: String,
     val tagline: String,
     val apartRule: String,
-    val winTitle: String,
-    val loseText: String,
+    /** Theme-flavoured win titles; mixed with the general ones in [Cheers]. */
+    val winTitles: List<String>,
+    val loseTexts: List<String>,
     /** Region colours; at least as many as the largest grid size. */
     val palette: List<Color>,
 ) {
@@ -33,8 +34,21 @@ enum class AnimalTheme(
         region = "yard", regions = "yards",
         tagline = "Give every dog a yard of its own.",
         apartRule = "Dogs guard their turf: no two may touch, not even diagonally.",
-        winTitle = "Every dog has its yard!",
-        loseText = "Ruff luck! Try this puzzle again?",
+        winTitles = listOf(
+            "Every dog has its yard!",
+            "Pawsome!",
+            "Fetch-tastic!",
+            "Tail-waggingly good!",
+            "You're the top dog!",
+            "Bark-tacular!",
+            "Who's a good puzzler? You are!",
+            "Paws-itively brilliant!",
+        ),
+        loseTexts = listOf(
+            "Ruff luck! Try this puzzle again?",
+            "Paws for thought… want another go?",
+            "Even top dogs slip up. Try again?",
+        ),
         palette = listOf(
             Color(0xFFB5D99C), // grass
             Color(0xFF9CC9E8), // sky
@@ -54,8 +68,21 @@ enum class AnimalTheme(
         region = "rug", regions = "rugs",
         tagline = "Give every cat a rug of its own.",
         apartRule = "Cats won't share: no two may touch, not even diagonally.",
-        winTitle = "Every cat has its rug!",
-        loseText = "Cat-astrophe! Try this puzzle again?",
+        winTitles = listOf(
+            "Every cat has its rug!",
+            "Purr-fect!",
+            "Claw-some!",
+            "Feline fine!",
+            "Whisker-licking good!",
+            "You've got cat-titude!",
+            "The cat's pyjamas!",
+            "Fur-midable!",
+        ),
+        loseTexts = listOf(
+            "Cat-astrophe! Try this puzzle again?",
+            "Hiss! Out of lives. Another go?",
+            "Cats get nine lives, you get three. Try again?",
+        ),
         palette = listOf(
             Color(0xFFF9C6C9), // blush
             Color(0xFFD7C6F2), // lavender

@@ -10,6 +10,7 @@ import io.github.siesta5787.pawdoku.game.Logic
 import io.github.siesta5787.pawdoku.game.Puzzle
 import io.github.siesta5787.pawdoku.game.Stats
 import io.github.siesta5787.pawdoku.ui.AnimalTheme
+import io.github.siesta5787.pawdoku.ui.Cheers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,12 +49,15 @@ data class GameState(
     val hintsUsed: Int = 0,
     val canUndo: Boolean = false,
     val newBest: Boolean = false,
+    /** Win title or lose text, picked once when the game ends. */
+    val endMessage: String = "",
     val streak: Int = 0,
 )
 
 data class HomeState(
     val theme: AnimalTheme,
     val seenRules: Boolean,
+    val playerName: String,
     val level: Int,
     val autoCross: Boolean,
     val freeDifficulty: Difficulty,
@@ -65,6 +69,7 @@ data class HomeState(
 )
 
 data class StatsState(
+    val playerName: String,
     val stats: Stats,
     val levelsCompleted: Int,
     val dailyStreak: Int,
@@ -75,6 +80,7 @@ data class StatsState(
 )
 
 const val MAX_LIVES = 3
+const val MAX_NAME_LENGTH = 20
 
 fun todayEpochDay(): Long {
     val cal = Calendar.getInstance()
@@ -96,6 +102,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun readStats(): StatsState {
         val today = todayEpochDay()
         return StatsState(
+            playerName = progress.playerName,
             stats = progress.stats.snapshot(),
             levelsCompleted = progress.level - 1,
             dailyStreak = progress.dailyStreak(today),
@@ -122,6 +129,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         return HomeState(
             theme = progress.theme,
             seenRules = progress.seenRules,
+            playerName = progress.playerName,
             level = progress.level,
             autoCross = progress.autoCross,
             freeDifficulty = diff,
@@ -141,6 +149,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         progress.autoCross = enabled
         refreshHome()
     }
+
+    fun setPlayerName(name: String) {
+        progress.playerName = name.trim().take(MAX_NAME_LENGTH)
+        refreshHome()
+    }
+
+    private var lastWinMessage: String? = null
+    private var lastLoseMessage: String? = null
 
     fun markRulesSeen() {
         progress.seenRules = true
@@ -259,7 +275,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
         if (!puzzle.isSolutionCell(index)) {
             val lives = s.lives - 1
+            val loseMessage = if (lives <= 0) {
+                Cheers.lose(progress.theme, progress.playerName, lastLoseMessage).also { lastLoseMessage = it }
+            } else ""
             _game.value = s.copy(
+                endMessage = loseMessage,
                 cells = s.cells.toMutableList().also { it[index] = CellMark.CROSS },
                 lives = lives,
                 mistakeCell = index,
@@ -309,10 +329,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             }
             refreshHome()
         }
+        val winMessage = if (won) {
+            Cheers.win(progress.theme, progress.playerName, flawless = s.lives == MAX_LIVES && s.hintsUsed == 0, avoid = lastWinMessage)
+                .also { lastWinMessage = it }
+        } else ""
         _game.value = s.copy(
             cells = cells,
             canUndo = true,
             hint = null,
+            endMessage = winMessage,
             status = if (won) GameStatus.WON else GameStatus.PLAYING,
             newBest = newBest,
             streak = streak,

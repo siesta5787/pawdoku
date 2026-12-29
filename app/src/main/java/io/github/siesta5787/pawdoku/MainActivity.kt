@@ -88,6 +88,7 @@ fun App(vm: GameViewModel = viewModel()) {
                     onAutoCross = vm::setAutoCross,
                     onTheme = vm::setTheme,
                     onRulesSeen = vm::markRulesSeen,
+                    onPlayerName = vm::setPlayerName,
                     onStats = { vm.refreshHome(); screen = Screen.STATS },
                 )
             }

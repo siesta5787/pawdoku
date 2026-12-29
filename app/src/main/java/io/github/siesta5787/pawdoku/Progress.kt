@@ -31,6 +31,11 @@ class Progress(context: Context) : KeyValueStore {
         get() = Difficulty.entries.getOrNull(prefs.getInt("free_difficulty", 1)) ?: Difficulty.MEDIUM
         set(value) = prefs.edit { putInt("free_difficulty", value.ordinal) }
 
+    /** Optional player name, used in greetings. Stored only on this device. */
+    var playerName: String
+        get() = prefs.getString("player_name", "") ?: ""
+        set(value) = prefs.edit { putString("player_name", value) }
+
     var seenRules: Boolean
         get() = prefs.getBoolean("seen_rules", false)
         set(value) = prefs.edit { putBoolean("seen_rules", value) }

@@ -1,5 +1,6 @@
 package io.github.siesta5787.pawdoku.ui
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -43,6 +44,8 @@ fun Board(
     val theme = LocalAnimalTheme.current
     val tap by rememberUpdatedState(onTap)
     val place by rememberUpdatedState(onPlace)
+    /** [cell, uptime] of the last single tap, for double-tap detection. */
+    val lastTap = remember { longArrayOf(-1L, 0L) }
     val dragStart by rememberUpdatedState(onDragStart)
     val dragOver by rememberUpdatedState(onDragOver)
 
@@ -66,9 +69,25 @@ fun Board(
         modifier
             .aspectRatio(1f)
             .pointerInput(puzzle) {
+                // No onDoubleTap here: that would delay every single tap by the double-tap timeout.
+                // Instead the ✕ toggles instantly, and a second tap on the same cell within the
+                // timeout places a piece.
+                val doubleTapMs = viewConfiguration.doubleTapTimeoutMillis
                 detectTapGestures(
-                    onTap = { o -> cellAt(o, size)?.let(tap) },
-                    onDoubleTap = { o -> cellAt(o, size)?.let(place) },
+                    onTap = { o ->
+                        val cell = cellAt(o, size)
+                        if (cell != null) {
+                            val now = SystemClock.uptimeMillis()
+                            if (cell == lastTap[0].toInt() && now - lastTap[1] <= doubleTapMs) {
+                                lastTap[0] = -1
+                                place(cell)
+                            } else {
+                                lastTap[0] = cell.toLong()
+                                lastTap[1] = now
+                                tap(cell)
+                            }
+                        }
+                    },
                     onLongPress = { o -> cellAt(o, size)?.let(place) },
                 )
             }

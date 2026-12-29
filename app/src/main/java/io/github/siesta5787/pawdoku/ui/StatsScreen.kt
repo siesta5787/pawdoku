@@ -69,7 +69,7 @@ fun StatsScreen(state: StatsState, onBack: () -> Unit, onReset: () -> Unit) {
     ) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) { Text("‹ Home") }
-            Text("Stats", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+            Text(if (state.playerName.isBlank()) "Stats" else "${state.playerName}'s stats", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
         }
 
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

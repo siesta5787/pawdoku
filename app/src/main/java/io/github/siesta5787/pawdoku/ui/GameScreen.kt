@@ -165,7 +165,7 @@ fun GameScreen(
         GameStatus.LOST -> AlertDialog(
             onDismissRequest = {},
             title = { Text("Out of lives") },
-            text = { Text(theme.loseText) },
+            text = { Text(state.endMessage) },
             confirmButton = { Button(onClick = onRestart) { Text("Retry") } },
             dismissButton = { TextButton(onClick = onBack) { Text("Home") } },
         )
@@ -198,7 +198,7 @@ private fun WinDialog(state: GameState, onNext: () -> Unit, onBack: () -> Unit) 
     }
     AlertDialog(
         onDismissRequest = {},
-        title = { Text(LocalAnimalTheme.current.winTitle) },
+        title = { Text(state.endMessage) },
         text = { Text(lines.joinToString("\n")) },
         confirmButton = {
             when (state.mode) {
