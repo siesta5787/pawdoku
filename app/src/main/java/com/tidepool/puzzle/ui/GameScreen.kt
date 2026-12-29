@@ -8,27 +8,34 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tidepool.puzzle.GameMode
 import com.tidepool.puzzle.GameState
 import com.tidepool.puzzle.GameStatus
 import com.tidepool.puzzle.MAX_LIVES
+import com.tidepool.puzzle.game.Deduction
+import com.tidepool.puzzle.game.Difficulty
 import com.tidepool.puzzle.ui.theme.Coral
 import com.tidepool.puzzle.ui.theme.Ink
+import com.tidepool.puzzle.ui.theme.Sea
 
 fun formatTime(seconds: Int) = "%d:%02d".format(seconds / 60, seconds % 60)
 
@@ -41,20 +48,30 @@ fun GameScreen(
     onDragStart: (Int) -> Unit,
     onDragOver: (Int) -> Unit,
     onUndo: () -> Unit,
+    onHint: () -> Unit,
+    onApplyHint: () -> Unit,
+    onDismissHint: () -> Unit,
     onRestart: () -> Unit,
     onNext: () -> Unit,
 ) {
     val title = when (val m = state.mode) {
         is GameMode.Level -> "Level ${m.number}"
-        is GameMode.Free -> "Free play ${m.size}×${m.size}"
+        is GameMode.Free -> "Free play"
+        is GameMode.Daily -> "Daily puzzle"
         null -> ""
     }
+    val puzzle = state.puzzle
+    val subtitle = puzzle?.let { "${it.size}×${it.size} · ${Difficulty.of(it.difficulty).label}" } ?: ""
+    val playing = state.status == GameStatus.PLAYING
 
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("‹ Home") }
             Spacer(Modifier.weight(1f))
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.6f))
+            }
             Spacer(Modifier.weight(1f))
             Text(formatTime(state.elapsed), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 12.dp))
         }
@@ -65,14 +82,17 @@ fun GameScreen(
         }
 
         Box(Modifier.fillMaxWidth().widthIn(max = 520.dp).weight(1f, fill = false), contentAlignment = Alignment.Center) {
-            val puzzle = state.puzzle
             if (state.status == GameStatus.LOADING || puzzle == null) {
                 CircularProgressIndicator(Modifier.padding(48.dp))
             } else {
+                val hint = state.hint
                 Board(
                     puzzle = puzzle,
                     cells = state.cells,
                     mistakeCell = state.mistakeCell?.takeIf { state.mistakeCount > 0 },
+                    mistakes = state.mistakes,
+                    focus = hint?.focus ?: emptySet(),
+                    targets = hint?.targets ?: emptySet(),
                     onTap = onTap,
                     onPlace = onPlace,
                     onDragStart = onDragStart,
@@ -83,32 +103,29 @@ fun GameScreen(
         }
 
         Spacer(Modifier.height(12.dp))
-        Text(
-            "Tap or drag to mark ✕  ·  Double-tap or hold to place a crab",
-            style = MaterialTheme.typography.bodySmall,
-            color = Ink.copy(alpha = 0.7f),
-        )
-        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
+            val hint = state.hint
+            if (hint != null && playing) {
+                HintCard(hint, onApplyHint, onDismissHint)
+            } else {
+                Text(
+                    "Tap or drag to mark ✕  ·  Double-tap or hold to place a crab",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Ink.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onUndo, enabled = state.canUndo && state.status == GameStatus.PLAYING) { Text("Undo") }
-            OutlinedButton(onClick = onRestart, enabled = state.puzzle != null) { Text("Restart") }
+            OutlinedButton(onClick = onUndo, enabled = state.canUndo && playing) { Text("Undo") }
+            OutlinedButton(onClick = onHint, enabled = playing && puzzle != null && state.hint == null) { Text("Hint") }
+            OutlinedButton(onClick = onRestart, enabled = puzzle != null) { Text("Restart") }
         }
     }
 
     when (state.status) {
-        GameStatus.WON -> AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Every crab has a pool!") },
-            text = {
-                Text(
-                    "Solved in ${formatTime(state.elapsed)}" +
-                        (if (state.newBest) " — a new best time!" else "") +
-                        "\nMistakes: ${MAX_LIVES - state.lives}",
-                )
-            },
-            confirmButton = { Button(onClick = onNext) { Text(if (state.mode is GameMode.Level) "Next level" else "New puzzle") } },
-            dismissButton = { TextButton(onClick = onBack) { Text("Home") } },
-        )
+        GameStatus.WON -> WinDialog(state, onNext, onBack)
         GameStatus.LOST -> AlertDialog(
             onDismissRequest = {},
             title = { Text("Out of lives") },
@@ -118,4 +135,42 @@ fun GameScreen(
         )
         else -> Unit
     }
+}
+
+@Composable
+private fun HintCard(hint: Deduction, onApply: () -> Unit, onDismiss: () -> Unit) {
+    Surface(color = Sea.copy(alpha = 0.12f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Text(hint.message, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("Close") }
+                TextButton(onClick = onApply) { Text("Show me") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WinDialog(state: GameState, onNext: () -> Unit, onBack: () -> Unit) {
+    val lines = buildList {
+        add("Solved in ${formatTime(state.elapsed)}" + if (state.newBest) " — a new best!" else "")
+        add("Mistakes: ${MAX_LIVES - state.lives}   ·   Hints: ${state.hintsUsed}")
+        if (state.mode is GameMode.Daily && state.streak > 0) {
+            add("Daily streak: ${state.streak} day${if (state.streak == 1) "" else "s"}")
+        }
+        if (state.mode is GameMode.Free && state.hintsUsed > 0) add("Best times only count without hints.")
+    }
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Every crab has a pool!") },
+        text = { Text(lines.joinToString("\n")) },
+        confirmButton = {
+            when (state.mode) {
+                is GameMode.Level -> Button(onClick = onNext) { Text("Next level") }
+                is GameMode.Free -> Button(onClick = onNext) { Text("New puzzle") }
+                else -> Button(onClick = onBack) { Text("Home") }
+            }
+        },
+        dismissButton = if (state.mode is GameMode.Daily) null else ({ TextButton(onClick = onBack) { Text("Home") } }),
+    )
 }

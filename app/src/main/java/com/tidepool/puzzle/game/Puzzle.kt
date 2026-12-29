@@ -9,11 +9,19 @@ import kotlin.math.abs
  * @property regions region id (0 until size) for every cell, row-major.
  * @property solution solution[row] = column of the piece in that row.
  */
-class Puzzle(val size: Int, val regions: IntArray, val solution: IntArray) {
+class Puzzle(
+    val size: Int,
+    val regions: IntArray,
+    val solution: IntArray,
+    /** Hardest logic technique needed (see [Logic.rate]); 0 if not rated. */
+    val difficulty: Int = 0,
+) {
     init {
         require(regions.size == size * size)
         require(solution.size == size)
     }
+
+    fun withDifficulty(level: Int) = Puzzle(size, regions, solution, level)
 
     fun index(row: Int, col: Int) = row * size + col
     fun row(index: Int) = index / size

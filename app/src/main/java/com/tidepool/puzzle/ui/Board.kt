@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -23,12 +24,16 @@ import com.tidepool.puzzle.game.Puzzle
 import com.tidepool.puzzle.ui.theme.Ink
 import com.tidepool.puzzle.ui.theme.Mistake
 import com.tidepool.puzzle.ui.theme.RegionColors
+import com.tidepool.puzzle.ui.theme.Sea
 
 @Composable
 fun Board(
     puzzle: Puzzle,
     cells: List<CellMark>,
     mistakeCell: Int?,
+    mistakes: Set<Int>,
+    focus: Set<Int>,
+    targets: Set<Int>,
     onTap: (Int) -> Unit,
     onPlace: (Int) -> Unit,
     onDragStart: (Int) -> Unit,
@@ -101,12 +106,31 @@ fun Board(
         }
         drawRect(Ink, style = Stroke(thick * 1.5f))
 
+        // Hint spotlight: dim everything except the cells that explain the step.
+        if (focus.isNotEmpty() || targets.isNotEmpty()) {
+            for (i in 0 until n * n) {
+                if (i !in focus && i !in targets && cells[i] != CellMark.PIECE) {
+                    drawRect(Ink.copy(alpha = 0.28f), Offset(puzzle.col(i) * cs, puzzle.row(i) * cs), Size(cs, cs))
+                }
+            }
+            val inset = thick * 1.2f
+            for (i in targets) {
+                drawRoundRect(
+                    Sea,
+                    topLeft = Offset(puzzle.col(i) * cs + inset, puzzle.row(i) * cs + inset),
+                    size = Size(cs - 2 * inset, cs - 2 * inset),
+                    cornerRadius = CornerRadius(cs * 0.15f),
+                    style = Stroke(thick),
+                )
+            }
+        }
+
         for (i in cells.indices) {
             val center = Offset((puzzle.col(i) + 0.5f) * cs, (puzzle.row(i) + 0.5f) * cs)
             when (cells[i]) {
                 CellMark.CROSS -> {
                     val d = cs * 0.13f
-                    val color = if (i == mistakeCell) Mistake else Ink.copy(alpha = 0.55f)
+                    val color = if (i in mistakes) Mistake else Ink.copy(alpha = 0.55f)
                     drawLine(color, center + Offset(-d, -d), center + Offset(d, d), cs * 0.05f, StrokeCap.Round)
                     drawLine(color, center + Offset(-d, d), center + Offset(d, -d), cs * 0.05f, StrokeCap.Round)
                 }
