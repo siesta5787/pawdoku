@@ -1,4 +1,4 @@
-package com.tidepool.puzzle
+package io.github.siesta5787.pawdoku
 
 import android.graphics.Color
 import android.os.Bundle
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,9 +23,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.tidepool.puzzle.ui.GameScreen
-import com.tidepool.puzzle.ui.HomeScreen
-import com.tidepool.puzzle.ui.theme.TidepoolTheme
+import io.github.siesta5787.pawdoku.ui.GameScreen
+import io.github.siesta5787.pawdoku.ui.HomeScreen
+import io.github.siesta5787.pawdoku.ui.LocalAnimalTheme
+import io.github.siesta5787.pawdoku.ui.theme.PawdokuTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,7 +36,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
-        setContent { TidepoolTheme { App() } }
+        setContent { PawdokuTheme { App() } }
     }
 }
 
@@ -50,6 +52,7 @@ fun App(vm: GameViewModel = viewModel()) {
         vm.refreshHome() // the date may have changed
     }
 
+    CompositionLocalProvider(LocalAnimalTheme provides home.theme) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding()) {
             if (inGame && game.mode != null) {
@@ -76,8 +79,11 @@ fun App(vm: GameViewModel = viewModel()) {
                     onFreePlay = { vm.start(GameMode.Free(it, home.freeDifficulty)); inGame = true },
                     onFreeDifficulty = vm::setFreeDifficulty,
                     onAutoCross = vm::setAutoCross,
+                    onTheme = vm::setTheme,
+                    onRulesSeen = vm::markRulesSeen,
                 )
             }
         }
+    }
     }
 }

@@ -1,4 +1,4 @@
-package com.tidepool.puzzle.game
+package io.github.siesta5787.pawdoku.game
 
 import kotlin.random.Random
 

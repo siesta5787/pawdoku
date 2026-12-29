@@ -1,8 +1,9 @@
-package com.tidepool.puzzle
+package io.github.siesta5787.pawdoku
 
 import android.content.Context
 import androidx.core.content.edit
-import com.tidepool.puzzle.game.Difficulty
+import io.github.siesta5787.pawdoku.game.Difficulty
+import io.github.siesta5787.pawdoku.ui.AnimalTheme
 
 /** Local progress, stored in SharedPreferences. */
 class Progress(context: Context) {
@@ -19,6 +20,14 @@ class Progress(context: Context) {
     var freeDifficulty: Difficulty
         get() = Difficulty.entries.getOrNull(prefs.getInt("free_difficulty", 1)) ?: Difficulty.MEDIUM
         set(value) = prefs.edit { putInt("free_difficulty", value.ordinal) }
+
+    var seenRules: Boolean
+        get() = prefs.getBoolean("seen_rules", false)
+        set(value) = prefs.edit { putBoolean("seen_rules", value) }
+
+    var theme: AnimalTheme
+        get() = AnimalTheme.entries.getOrNull(prefs.getInt("theme", 0)) ?: AnimalTheme.DOGS
+        set(value) = prefs.edit { putInt("theme", value.ordinal) }
 
     fun bestTime(size: Int, difficulty: Difficulty): Int? =
         prefs.getInt("best_${size}_${difficulty.name}", 0).takeIf { it > 0 }

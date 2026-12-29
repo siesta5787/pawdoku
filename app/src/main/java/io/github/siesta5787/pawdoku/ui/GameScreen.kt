@@ -1,4 +1,4 @@
-package com.tidepool.puzzle.ui
+package io.github.siesta5787.pawdoku.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,15 +27,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tidepool.puzzle.GameMode
-import com.tidepool.puzzle.GameState
-import com.tidepool.puzzle.GameStatus
-import com.tidepool.puzzle.MAX_LIVES
-import com.tidepool.puzzle.game.Deduction
-import com.tidepool.puzzle.game.Difficulty
-import com.tidepool.puzzle.ui.theme.Coral
-import com.tidepool.puzzle.ui.theme.Ink
-import com.tidepool.puzzle.ui.theme.Sea
+import io.github.siesta5787.pawdoku.GameMode
+import io.github.siesta5787.pawdoku.GameState
+import io.github.siesta5787.pawdoku.GameStatus
+import io.github.siesta5787.pawdoku.MAX_LIVES
+import io.github.siesta5787.pawdoku.game.Difficulty
+import io.github.siesta5787.pawdoku.ui.theme.Coral
+import io.github.siesta5787.pawdoku.ui.theme.Ink
+import io.github.siesta5787.pawdoku.ui.theme.Sea
 
 fun formatTime(seconds: Int) = "%d:%02d".format(seconds / 60, seconds % 60)
 
@@ -63,6 +62,7 @@ fun GameScreen(
     val puzzle = state.puzzle
     val subtitle = puzzle?.let { "${it.size}×${it.size} · ${Difficulty.of(it.difficulty).label}" } ?: ""
     val playing = state.status == GameStatus.PLAYING
+    val theme = LocalAnimalTheme.current
 
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -106,10 +106,10 @@ fun GameScreen(
         Box(Modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
             val hint = state.hint
             if (hint != null && playing) {
-                HintCard(hint, onApplyHint, onDismissHint)
+                HintCard(theme.fill(hint.message), onApplyHint, onDismissHint)
             } else {
                 Text(
-                    "Tap or drag to mark ✕  ·  Double-tap or hold to place a crab",
+                    "Tap or drag to mark ✕  ·  Double-tap or hold to place a ${theme.piece}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Ink.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
@@ -129,7 +129,7 @@ fun GameScreen(
         GameStatus.LOST -> AlertDialog(
             onDismissRequest = {},
             title = { Text("Out of lives") },
-            text = { Text("The crabs got crabby. Try this puzzle again?") },
+            text = { Text(theme.loseText) },
             confirmButton = { Button(onClick = onRestart) { Text("Retry") } },
             dismissButton = { TextButton(onClick = onBack) { Text("Home") } },
         )
@@ -138,10 +138,10 @@ fun GameScreen(
 }
 
 @Composable
-private fun HintCard(hint: Deduction, onApply: () -> Unit, onDismiss: () -> Unit) {
+private fun HintCard(message: String, onApply: () -> Unit, onDismiss: () -> Unit) {
     Surface(color = Sea.copy(alpha = 0.12f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp)) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-            Text(hint.message, style = MaterialTheme.typography.bodyMedium)
+            Text(message, style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text("Close") }
                 TextButton(onClick = onApply) { Text("Show me") }
@@ -162,7 +162,7 @@ private fun WinDialog(state: GameState, onNext: () -> Unit, onBack: () -> Unit) 
     }
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("Every crab has a pool!") },
+        title = { Text(LocalAnimalTheme.current.winTitle) },
         text = { Text(lines.joinToString("\n")) },
         confirmButton = {
             when (state.mode) {

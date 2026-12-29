@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.tidepool.puzzle"
+    namespace = "io.github.siesta5787.pawdoku"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.tidepool.puzzle"
+        applicationId = "io.github.siesta5787.pawdoku"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

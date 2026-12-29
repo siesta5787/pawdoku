@@ -1,13 +1,14 @@
-package com.tidepool.puzzle
+package io.github.siesta5787.pawdoku
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.tidepool.puzzle.game.Deduction
-import com.tidepool.puzzle.game.Difficulty
-import com.tidepool.puzzle.game.Levels
-import com.tidepool.puzzle.game.Logic
-import com.tidepool.puzzle.game.Puzzle
+import io.github.siesta5787.pawdoku.game.Deduction
+import io.github.siesta5787.pawdoku.game.Difficulty
+import io.github.siesta5787.pawdoku.game.Levels
+import io.github.siesta5787.pawdoku.game.Logic
+import io.github.siesta5787.pawdoku.game.Puzzle
+import io.github.siesta5787.pawdoku.ui.AnimalTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,6 +51,8 @@ data class GameState(
 )
 
 data class HomeState(
+    val theme: AnimalTheme,
+    val seenRules: Boolean,
     val level: Int,
     val autoCross: Boolean,
     val freeDifficulty: Difficulty,
@@ -86,6 +89,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val today = todayEpochDay()
         val diff = progress.freeDifficulty
         return HomeState(
+            theme = progress.theme,
+            seenRules = progress.seenRules,
             level = progress.level,
             autoCross = progress.autoCross,
             freeDifficulty = diff,
@@ -102,6 +107,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setAutoCross(enabled: Boolean) {
         progress.autoCross = enabled
+        refreshHome()
+    }
+
+    fun markRulesSeen() {
+        progress.seenRules = true
+        refreshHome()
+    }
+
+    fun setTheme(theme: AnimalTheme) {
+        progress.theme = theme
         refreshHome()
     }
 
@@ -204,7 +219,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         _game.value = s.copy(cells = s.cells.toMutableList().also { it[index] = target }, canUndo = true, hint = null)
     }
 
-    /** Double-tap / long-press: place a crab. Wrong placements cost a life. */
+    /** Double-tap / long-press: place a piece. Wrong placements cost a life. */
     fun place(index: Int) {
         val s = _game.value
         val puzzle = s.puzzle ?: return

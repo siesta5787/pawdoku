@@ -1,4 +1,4 @@
-package com.tidepool.puzzle.game
+package io.github.siesta5787.pawdoku.game
 
 /** Deduction techniques, ordered by how hard they are for a human to spot. */
 enum class Technique(val level: Int) {
@@ -11,18 +11,19 @@ enum class Technique(val level: Int) {
     REVEAL(5),
 }
 
+/** Group names; `{region}`/`{regions}`/`{piece}` placeholders are filled in by the UI theme. */
 enum class GroupKind(val singular: String, val plural: String) {
     ROW("row", "rows"),
     COLUMN("column", "columns"),
-    POOL("pool", "pools"),
+    REGION("{region}", "{regions}"),
 }
 
 class Group(val kind: GroupKind, val cells: IntArray)
 
 /**
  * One logical step.
- * @property place cell that must hold a crab.
- * @property cross cells that cannot hold a crab.
+ * @property place cell that must hold a piece.
+ * @property cross cells that cannot hold a piece.
  * @property unmark cells wrongly marked ✕ by the player.
  * @property focus cells that explain the step (highlighted in the UI).
  */
@@ -50,25 +51,25 @@ class Logic(private val p: Puzzle) {
     private val n = p.size
     private val rows = List(n) { r -> Group(GroupKind.ROW, IntArray(n) { c -> r * n + c }) }
     private val cols = List(n) { c -> Group(GroupKind.COLUMN, IntArray(n) { r -> r * n + c }) }
-    private val pools = List(n) { reg -> Group(GroupKind.POOL, p.regions.indices.filter { p.regions[it] == reg }.toIntArray()) }
-    private val groups = rows + cols + pools
+    private val areas = List(n) { reg -> Group(GroupKind.REGION, p.regions.indices.filter { p.regions[it] == reg }.toIntArray()) }
+    private val groups = rows + cols + areas
 
     private fun groupOf(kind: GroupKind, cell: Int): Group = when (kind) {
         GroupKind.ROW -> rows[p.row(cell)]
         GroupKind.COLUMN -> cols[p.col(cell)]
-        GroupKind.POOL -> pools[p.region(cell)]
+        GroupKind.REGION -> areas[p.region(cell)]
     }
 
     private fun indexOf(kind: GroupKind, cell: Int): Int = when (kind) {
         GroupKind.ROW -> p.row(cell)
         GroupKind.COLUMN -> p.col(cell)
-        GroupKind.POOL -> p.region(cell)
+        GroupKind.REGION -> p.region(cell)
     }
 
     private fun groupsOf(kind: GroupKind) = when (kind) {
         GroupKind.ROW -> rows
         GroupKind.COLUMN -> cols
-        GroupKind.POOL -> pools
+        GroupKind.REGION -> areas
     }
 
     /**
@@ -81,14 +82,14 @@ class Logic(private val p: Puzzle) {
             val cell = wrong.first()
             return Deduction(
                 Technique.WRONG_MARK,
-                "This ✕ is covering a spot that needs a crab. Remove it.",
+                "This ✕ is covering a spot that needs a {piece}. Remove it.",
                 unmark = setOf(cell),
                 focus = setOf(cell),
             )
         }
         if (pieces.size == n) return null
 
-        // Cells ruled out by crabs already on the board.
+        // Cells ruled out by pieces already on the board.
         val blocked = (0 until n * n).filter { c ->
             c !in pieces && c !in crossed && pieces.any { p.conflicts(it, c) }
         }.toSet()
@@ -96,7 +97,7 @@ class Logic(private val p: Puzzle) {
             val why = pieces.filter { pc -> blocked.any { p.conflicts(pc, it) } }.toSet()
             return Deduction(
                 Technique.CROSS_OUT,
-                "No other crab can share a row, column or pool with a crab, or touch it. Cross these out.",
+                "No other {piece} can share a row, column or {region} with a {piece}, or touch it. Cross these out.",
                 cross = blocked,
                 focus = why,
             )
@@ -116,7 +117,7 @@ class Logic(private val p: Puzzle) {
         val cell = g.cells.first { p.isSolutionCell(it) }
         return Deduction(
             Technique.REVEAL,
-            "There's no simple step here, so here's a free crab.",
+            "There's no simple step here, so here's a free {piece}.",
             place = cell,
             focus = setOf(cell),
         )
@@ -128,7 +129,7 @@ class Logic(private val p: Puzzle) {
             if (c.size == 1) {
                 return Deduction(
                     Technique.LAST_SPOT,
-                    "This ${g.kind.singular} has only one free spot left, so the crab must go there.",
+                    "This ${g.kind.singular} has only one free spot left, so the {piece} must go there.",
                     place = c[0],
                     focus = g.cells.toSet(),
                 )
@@ -140,8 +141,8 @@ class Logic(private val p: Puzzle) {
     /** All candidates of group A lie inside a single group B: the rest of B is ruled out. */
     private fun confined(open: List<Group>, cands: (Group) -> List<Int>): Deduction? {
         val pairs = listOf(
-            GroupKind.POOL to GroupKind.ROW, GroupKind.POOL to GroupKind.COLUMN,
-            GroupKind.ROW to GroupKind.POOL, GroupKind.COLUMN to GroupKind.POOL,
+            GroupKind.REGION to GroupKind.ROW, GroupKind.REGION to GroupKind.COLUMN,
+            GroupKind.ROW to GroupKind.REGION, GroupKind.COLUMN to GroupKind.REGION,
         )
         for ((a, b) in pairs) {
             for (g in open.filter { it.kind == a }) {
@@ -165,7 +166,7 @@ class Logic(private val p: Puzzle) {
         return null
     }
 
-    /** A crab on a cell would leave some other group with no room: that cell is ruled out. */
+    /** A piece on a cell would leave some other group with no room: that cell is ruled out. */
     private fun lookahead(open: List<Group>, cand: BooleanArray, cands: (Group) -> List<Int>): Deduction? {
         for (c in cand.indices) {
             if (!cand[c]) continue
@@ -175,7 +176,7 @@ class Logic(private val p: Puzzle) {
                 if (gc.isNotEmpty() && gc.all { p.conflicts(c, it) }) {
                     return Deduction(
                         Technique.LOOKAHEAD,
-                        "A crab here would leave no free spot in the highlighted ${g.kind.singular}.",
+                        "A {piece} here would leave no free spot in the highlighted ${g.kind.singular}.",
                         cross = setOf(c),
                         focus = g.cells.toSet(),
                     )
@@ -188,8 +189,8 @@ class Logic(private val p: Puzzle) {
     /** k groups of kind A whose candidates fit inside k groups of kind B: the rest of those B groups is ruled out. */
     private fun groupCount(open: List<Group>, cands: (Group) -> List<Int>): Deduction? {
         val pairs = listOf(
-            GroupKind.POOL to GroupKind.ROW, GroupKind.POOL to GroupKind.COLUMN,
-            GroupKind.ROW to GroupKind.POOL, GroupKind.COLUMN to GroupKind.POOL,
+            GroupKind.REGION to GroupKind.ROW, GroupKind.REGION to GroupKind.COLUMN,
+            GroupKind.ROW to GroupKind.REGION, GroupKind.COLUMN to GroupKind.REGION,
             GroupKind.ROW to GroupKind.COLUMN, GroupKind.COLUMN to GroupKind.ROW,
         )
         for ((a, b) in pairs) {

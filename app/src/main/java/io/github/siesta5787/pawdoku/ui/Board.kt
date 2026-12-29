@@ -1,4 +1,4 @@
-package com.tidepool.puzzle.ui
+package io.github.siesta5787.pawdoku.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
@@ -19,12 +19,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.tidepool.puzzle.CellMark
-import com.tidepool.puzzle.game.Puzzle
-import com.tidepool.puzzle.ui.theme.Ink
-import com.tidepool.puzzle.ui.theme.Mistake
-import com.tidepool.puzzle.ui.theme.RegionColors
-import com.tidepool.puzzle.ui.theme.Sea
+import io.github.siesta5787.pawdoku.CellMark
+import io.github.siesta5787.pawdoku.game.Puzzle
+import io.github.siesta5787.pawdoku.ui.theme.Ink
+import io.github.siesta5787.pawdoku.ui.theme.Mistake
+import io.github.siesta5787.pawdoku.ui.theme.Sea
 
 @Composable
 fun Board(
@@ -41,6 +40,7 @@ fun Board(
     modifier: Modifier = Modifier,
 ) {
     val n = puzzle.size
+    val theme = LocalAnimalTheme.current
     val tap by rememberUpdatedState(onTap)
     val place by rememberUpdatedState(onPlace)
     val dragStart by rememberUpdatedState(onDragStart)
@@ -53,7 +53,7 @@ fun Board(
         return if (offset.x >= 0 && offset.y >= 0 && r in 0 until n && c in 0 until n) r * n + c else null
     }
 
-    // Brief red flash on the cell where a wrong crab was placed.
+    // Brief red flash on the cell where a wrong piece was placed.
     val flash = remember { Animatable(0f) }
     LaunchedEffect(mistakeCell) {
         if (mistakeCell != null) {
@@ -85,7 +85,7 @@ fun Board(
 
         for (i in 0 until n * n) {
             val tl = Offset(puzzle.col(i) * cs, puzzle.row(i) * cs)
-            drawRect(RegionColors[puzzle.region(i) % RegionColors.size], tl, Size(cs, cs))
+            drawRect(theme.regionColor(puzzle.region(i)), tl, Size(cs, cs))
             if (i == mistakeCell && flash.value > 0f) {
                 drawRect(Mistake.copy(alpha = 0.6f * flash.value), tl, Size(cs, cs))
             }
@@ -94,7 +94,7 @@ fun Board(
             drawLine(Ink.copy(alpha = 0.18f), Offset(k * cs, 0f), Offset(k * cs, size.height), thin)
             drawLine(Ink.copy(alpha = 0.18f), Offset(0f, k * cs), Offset(size.width, k * cs), thin)
         }
-        // Pool borders.
+        // Region borders.
         for (r in 0 until n) for (c in 0 until n) {
             val i = r * n + c
             if (c < n - 1 && puzzle.region(i) != puzzle.region(i + 1)) {
@@ -134,7 +134,7 @@ fun Board(
                     drawLine(color, center + Offset(-d, -d), center + Offset(d, d), cs * 0.05f, StrokeCap.Round)
                     drawLine(color, center + Offset(-d, d), center + Offset(d, -d), cs * 0.05f, StrokeCap.Round)
                 }
-                CellMark.PIECE -> drawHermitCrab(center, cs * 0.92f)
+                CellMark.PIECE -> theme.drawPiece(this, center, cs * 0.95f)
                 CellMark.EMPTY -> Unit
             }
         }

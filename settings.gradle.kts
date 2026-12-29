@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Tidepool"
+rootProject.name = "Pawdoku"
 include(":app")

@@ -1,4 +1,4 @@
-package com.tidepool.puzzle.ui
+package io.github.siesta5787.pawdoku.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,11 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.tidepool.puzzle.HomeState
-import com.tidepool.puzzle.game.Difficulty
-import com.tidepool.puzzle.game.Levels
-import com.tidepool.puzzle.ui.theme.Ink
-import com.tidepool.puzzle.ui.theme.Sea
+import io.github.siesta5787.pawdoku.HomeState
+import io.github.siesta5787.pawdoku.game.Difficulty
+import io.github.siesta5787.pawdoku.game.Levels
+import io.github.siesta5787.pawdoku.ui.theme.Ink
+import io.github.siesta5787.pawdoku.ui.theme.Sea
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -51,23 +51,37 @@ fun HomeScreen(
     onFreePlay: (Int) -> Unit,
     onFreeDifficulty: (Difficulty) -> Unit,
     onAutoCross: (Boolean) -> Unit,
+    onTheme: (AnimalTheme) -> Unit,
+    onRulesSeen: () -> Unit,
 ) {
-    var showRules by rememberSaveable { mutableStateOf(state.level == 1) }
+    val theme = state.theme
+    var showRules by rememberSaveable { mutableStateOf(!state.seenRules) }
     val wide = Modifier.fillMaxWidth().widthIn(max = 400.dp)
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HermitCrab(Modifier.size(110.dp))
-        Text("Tidepool", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Sea)
+        AnimalPiece(theme, Modifier.size(110.dp))
+        Text("Pawdoku", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Sea)
         Text(
-            "Give every hermit crab a pool of its own.",
+            theme.tagline,
             style = MaterialTheme.typography.bodyLarge,
             color = Ink.copy(alpha = 0.75f),
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (t in AnimalTheme.entries) {
+                FilterChip(
+                    selected = t == theme,
+                    onClick = { onTheme(t) },
+                    label = { Text(t.label) },
+                    leadingIcon = { AnimalPiece(t, Modifier.size(28.dp)) },
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
 
         val size = Levels.sizeFor(state.level)
         Button(onClick = { onPlayLevel(state.level) }, modifier = wide.height(56.dp)) {
@@ -105,7 +119,7 @@ fun HomeScreen(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = wide) {
             Column(Modifier.weight(1f)) {
                 Text("Auto-mark ✕", style = MaterialTheme.typography.bodyLarge)
-                Text("Cross out blocked cells after placing a crab", style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = 0.6f))
+                Text("Cross out blocked cells after placing a ${theme.piece}", style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = 0.6f))
             }
             Switch(checked = state.autoCross, onCheckedChange = onAutoCross)
         }
@@ -113,7 +127,7 @@ fun HomeScreen(
         TextButton(onClick = { showRules = true }) { Text("How to play") }
     }
 
-    if (showRules) RulesDialog(onDismiss = { showRules = false })
+    if (showRules) RulesDialog(theme, onDismiss = { showRules = false; onRulesSeen() })
 }
 
 @Composable
@@ -141,17 +155,17 @@ private fun DailyCard(state: HomeState, onPlayDaily: (Long) -> Unit, modifier: M
 }
 
 @Composable
-fun RulesDialog(onDismiss: () -> Unit) {
+fun RulesDialog(theme: AnimalTheme, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("How to play") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("• Every coloured pool needs exactly one hermit crab.")
-                Text("• Only one crab per row and one per column.")
-                Text("• Crabs are loners: no two may touch, not even diagonally.")
-                Text("• Placing a crab in the wrong spot costs a ♥. Lose all three and you start over.")
-                Text("Tap or drag to mark cells with ✕. Double-tap or hold a cell to place a crab. Stuck? Hint shows the next logical step. Every puzzle has exactly one solution, and you can reach it by logic alone.")
+                Text("• Every coloured ${theme.region} needs exactly one ${theme.piece}.")
+                Text("• Only one ${theme.piece} per row and one per column.")
+                Text("• ${theme.apartRule}")
+                Text("• Placing a ${theme.piece} in the wrong spot costs a ♥. Lose all three and you start over.")
+                Text("Tap or drag to mark cells with ✕. Double-tap or hold a cell to place a ${theme.piece}. Stuck? Hint shows the next logical step. Every puzzle has exactly one solution, and you can reach it by logic alone.")
             }
         },
         confirmButton = { Button(onClick = onDismiss) { Text("Got it") } },
