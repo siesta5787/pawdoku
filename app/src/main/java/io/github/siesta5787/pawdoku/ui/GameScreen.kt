@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -27,6 +29,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -133,12 +137,23 @@ fun GameScreen(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
+    // Keep the board out of the system's edge-swipe (back gesture) zones so drags that
+    // start on an edge cell aren't taken over by the system.
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val gestures = WindowInsets.systemGestures
+    val edgeZone = with(density) {
+        maxOf(gestures.getLeft(density, layoutDirection), gestures.getRight(density, layoutDirection)).toDp()
+    }
+    val screenPadding = 16.dp
+    val boardInset = (edgeZone - screenPadding + 4.dp).coerceAtLeast(0.dp)
+
+    BoxWithConstraints(Modifier.fillMaxSize().padding(screenPadding)) {
         val panelWidth = minOf(420.dp, maxWidth * 0.4f)
         if (maxWidth > maxHeight) {
             // Wide (tablet or phone held sideways): board on the left, everything else on the right.
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                board(Modifier.weight(1f).fillMaxHeight())
+                board(Modifier.weight(1f).fillMaxHeight().padding(start = boardInset))
                 Spacer(Modifier.width(24.dp))
                 Column(
                     Modifier.width(panelWidth).fillMaxHeight(),
@@ -153,7 +168,7 @@ fun GameScreen(
         } else {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = 760.dp), horizontalAlignment = Alignment.CenterHorizontally) { header() }
-                board(Modifier.weight(1f).fillMaxWidth())
+                board(Modifier.weight(1f).fillMaxWidth().padding(horizontal = boardInset))
                 Spacer(Modifier.height(12.dp))
                 controls()
             }

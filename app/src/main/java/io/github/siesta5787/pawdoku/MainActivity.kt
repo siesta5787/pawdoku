@@ -60,7 +60,9 @@ fun App(vm: GameViewModel = viewModel()) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding()) {
             if (screen == Screen.GAME && game.mode != null) {
-                BackHandler { screen = Screen.HOME }
+                // Swallow the system back gesture during a game: it's easy to trigger by
+                // accident while dragging along a row. "‹ Home" is the way out.
+                BackHandler {}
                 GameScreen(
                     state = game,
                     onBack = { screen = Screen.HOME },
