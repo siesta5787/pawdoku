@@ -57,7 +57,7 @@ fun HomeScreen(
 ) {
     val theme = state.theme
     var showRules by rememberSaveable { mutableStateOf(!state.seenRules) }
-    val wide = Modifier.fillMaxWidth().widthIn(max = 400.dp)
+    val wide = Modifier.widthIn(max = 400.dp).fillMaxWidth()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),

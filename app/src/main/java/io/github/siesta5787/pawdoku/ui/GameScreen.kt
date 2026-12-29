@@ -1,6 +1,10 @@
 package io.github.siesta5787.pawdoku.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,7 +68,7 @@ fun GameScreen(
     val playing = state.status == GameStatus.PLAYING
     val theme = LocalAnimalTheme.current
 
-    Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val header: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("‹ Home") }
             Spacer(Modifier.weight(1f))
@@ -80,10 +84,14 @@ fun GameScreen(
                 Text("♥", fontSize = 26.sp, color = if (i < state.lives) Coral else Ink.copy(alpha = 0.2f))
             }
         }
+    }
 
-        Box(Modifier.fillMaxWidth().widthIn(max = 520.dp).weight(1f, fill = false), contentAlignment = Alignment.Center) {
+    // The board is always a square that fits the space it's given (never wider or taller).
+    val board: @Composable (Modifier) -> Unit = { modifier ->
+        BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+            val side = minOf(maxWidth, maxHeight).coerceAtMost(760.dp)
             if (state.status == GameStatus.LOADING || puzzle == null) {
-                CircularProgressIndicator(Modifier.padding(48.dp))
+                CircularProgressIndicator()
             } else {
                 val hint = state.hint
                 Board(
@@ -97,13 +105,14 @@ fun GameScreen(
                     onPlace = onPlace,
                     onDragStart = onDragStart,
                     onDragOver = onDragOver,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.size(side),
                 )
             }
         }
+    }
 
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
+    val controls: @Composable () -> Unit = {
+        Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
             val hint = state.hint
             if (hint != null && playing) {
                 HintCard(theme.fill(hint.message), onApplyHint, onDismissHint)
@@ -124,6 +133,33 @@ fun GameScreen(
         }
     }
 
+    BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
+        val panelWidth = minOf(420.dp, maxWidth * 0.4f)
+        if (maxWidth > maxHeight) {
+            // Wide (tablet or phone held sideways): board on the left, everything else on the right.
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                board(Modifier.weight(1f).fillMaxHeight())
+                Spacer(Modifier.width(24.dp))
+                Column(
+                    Modifier.width(panelWidth).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    header()
+                    Spacer(Modifier.height(16.dp))
+                    controls()
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(max = 760.dp), horizontalAlignment = Alignment.CenterHorizontally) { header() }
+                board(Modifier.weight(1f).fillMaxWidth())
+                Spacer(Modifier.height(12.dp))
+                controls()
+            }
+        }
+    }
+
     when (state.status) {
         GameStatus.WON -> WinDialog(state, onNext, onBack)
         GameStatus.LOST -> AlertDialog(
@@ -139,7 +175,7 @@ fun GameScreen(
 
 @Composable
 private fun HintCard(message: String, onApply: () -> Unit, onDismiss: () -> Unit) {
-    Surface(color = Sea.copy(alpha = 0.12f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp)) {
+    Surface(color = Sea.copy(alpha = 0.12f), shape = RoundedCornerShape(16.dp), modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Text(message, style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
